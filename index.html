@@ -59,4 +59,118 @@ body{background:var(--paper);font-family:Inter,"Segoe UI",Arial,sans-serif;lette
 <script>
 const btn=document.getElementById('langBtn');let lang='en';function setLang(next){lang=next;document.documentElement.lang=next;document.body.classList.toggle('ar',next==='ar');document.querySelectorAll('[data-en]').forEach(el=>{const value=el.getAttribute('data-'+next);if(value!==null)el.innerHTML=value});btn.textContent=next==='en'?'العربية':'English';}btn.addEventListener('click',()=>setLang(lang==='en'?'ar':'en'));document.getElementById('year').textContent=new Date().getFullYear();
 </script>
-</body></html>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(async function () {
+  const URL = 'https://xappcojglblwtrbyesvc.supabase.co';
+  const KEY = 'sb_publishable_UxYJHHppb7OqAoX6dIKV5g_t5CT092J';
+  const db = window.supabase.createClient(URL, KEY);
+
+  try {
+    const { data, error } = await db
+      .from('site_content')
+      .select('section, content');
+
+    if (error) throw error;
+
+    const content = {};
+    data.forEach(row => content[row.section] = row.content || {});
+
+    // الملف الشخصي
+    const profile = content.profile || {};
+    if (profile.name) {
+      document.querySelectorAll('.profile-card h3').forEach(el => {
+        el.textContent = profile.name;
+      });
+      const brand = document.querySelector('.brand span:last-child');
+      if (brand) brand.textContent = profile.name.toUpperCase();
+    }
+
+    if (profile.title) {
+      document.querySelectorAll('.profile-card > p').forEach(el => {
+        el.textContent = profile.title;
+        el.dataset.en = profile.title;
+        el.dataset.ar = profile.title;
+      });
+    }
+
+    // إنشاء العناصر
+    function makeText(tag, text, className) {
+      const el = document.createElement(tag);
+      el.textContent = text || '';
+      if (className) el.className = className;
+      el.dataset.en = text || '';
+      el.dataset.ar = text || '';
+      return el;
+    }
+
+    // الخدمات
+    const services = content.services?.items;
+    if (Array.isArray(services)) {
+      const grid = document.querySelector('.service-grid');
+      if (grid) {
+        grid.replaceChildren();
+        services.forEach(item => {
+          const card = document.createElement('article');
+          card.className = 'service';
+          card.append(
+            makeText('div', '↗', 'icon'),
+            makeText('h3', item.title),
+            makeText('p', item.description)
+          );
+          grid.appendChild(card);
+        });
+      }
+    }
+
+    // المشروعات
+    const projects = content.projects?.items;
+    if (Array.isArray(projects)) {
+      const grid = document.querySelector('.case-grid');
+      if (grid) {
+        grid.replaceChildren();
+        projects.forEach(item => {
+          const card = document.createElement('article');
+          card.className = 'case';
+          card.append(
+            makeText('div', 'SELECTED PROJECT', 'case-tag'),
+            makeText('h3', item.title),
+            makeText('p', item.description)
+          );
+          grid.appendChild(card);
+        });
+      }
+    }
+
+    // الخبرات
+    const experiences = content.experience?.items;
+    if (Array.isArray(experiences)) {
+      const grid = document.querySelector('.timeline');
+      if (grid) {
+        grid.replaceChildren();
+        experiences.forEach(item => {
+          const card = document.createElement('article');
+          card.className = 'timeline-card';
+          card.append(
+            makeText('h3', item.title),
+            makeText('p', item.description)
+          );
+          grid.appendChild(card);
+        });
+      }
+    }
+
+    // اللغة
+    const language = content.settings?.language;
+    if (language === 'ar' || language === 'en') {
+      if (typeof setLang === 'function') setLang(language);
+    }
+
+    console.log('Supabase content loaded successfully');
+
+  } catch (err) {
+    console.error('Website connection error:', err);
+  }
+})();
+</script></body></html>
