@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#111311">
+  <title>Mohamed Rabie | Admin Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root{--bg:#101210;--panel:#191d19;--panel2:#202520;--gold:#c9a96e;--text:#f3f0e8;--muted:#aaa99f;--line:#343a32;--danger:#e58d83;--ok:#9bc99b}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 80% 0,#293026 0,transparent 34%),var(--bg);color:var(--text);font-family:Arial,Tahoma,sans-serif;min-height:100vh}
+    .wrap{max-width:1050px;margin:auto;padding:28px 18px 60px}.brand{color:var(--gold);letter-spacing:2px;font-size:12px;font-weight:bold}.head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:12px 0 26px}.head h1{font-size:clamp(24px,5vw,38px);margin:8px 0}.sub{color:var(--muted);line-height:1.7;font-size:14px}
+    .card{background:linear-gradient(145deg,#1b201b,#151815);border:1px solid var(--line);border-radius:18px;padding:22px;margin:14px 0;box-shadow:0 16px 45px #0003}
+    .login{max-width:460px;margin:7vh auto}.field{display:block;margin:15px 0}.field span{display:block;color:var(--muted);font-size:13px;margin-bottom:8px}
+    input,textarea{width:100%;background:#0e110e;color:var(--text);border:1px solid #41483f;border-radius:10px;padding:13px;font:inherit;outline:none}input:focus,textarea:focus{border-color:var(--gold)}textarea{min-height:310px;direction:ltr;text-align:left;line-height:1.55;font-family:ui-monospace,monospace;font-size:13px;resize:vertical}
+    button{border:0;border-radius:10px;padding:12px 18px;background:var(--gold);color:#17150f;font-weight:bold;font-size:14px;cursor:pointer}button.secondary{background:#30372f;color:var(--text);border:1px solid #485044}button:disabled{opacity:.55;cursor:wait}
+    .top-actions{display:flex;gap:9px;flex-wrap:wrap}.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}.tabs button{background:#252b24;color:#ddd;border:1px solid #3b4339}.tabs button.active{background:var(--gold);color:#17150f;border-color:var(--gold)}
+    .status{margin-top:12px;min-height:22px;color:var(--muted);font-size:13px}.status.ok{color:var(--ok)}.status.err{color:var(--danger)}
+    .hint{background:#25291f;border-right:3px solid var(--gold);padding:13px 15px;border-radius:8px;color:#d6d1c5;font-size:13px;line-height:1.8;margin:15px 0}
+    .hidden{display:none!important}.section-title{font-size:19px;margin:0 0 8px}.small{font-size:12px;color:var(--muted);line-height:1.7}.footer{margin-top:28px;text-align:center;color:#777;font-size:12px}
+    @media(max-width:600px){.wrap{padding:20px 13px 45px}.card{padding:17px}.head{align-items:flex-start;flex-direction:column}textarea{min-height:260px}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <div class="brand">MOHAMED RABIE · PERSONAL WEBSITE</div>
+    <section id="loginPanel" class="card login">
+      <div class="brand">PRIVATE ACCESS</div>
+      <h1>لوحة التحكم</h1>
+      <p class="sub">سجّل الدخول بحساب المدير الذي أنشأته في Supabase.</p>
+      <label class="field"><span>البريد الإلكتروني</span><input id="email" type="email" autocomplete="username" placeholder="Email address"></label>
+      <label class="field"><span>كلمة المرور</span><input id="password" type="password" autocomplete="current-password" placeholder="Password"></label>
+      <button id="loginBtn" style="width:100%">تسجيل الدخول</button>
+      <div id="loginStatus" class="status" role="status"></div>
+    </section>
+
+    <section id="dashboard" class="hidden">
+      <header class="head">
+        <div><div class="brand">CONTROL CENTER</div><h1>إدارة الموقع</h1><p class="sub">عدّل بيانات الأقسام واحفظها في قاعدة البيانات.</p></div>
+        <div class="top-actions"><button class="secondary" id="reloadBtn">إعادة تحميل البيانات</button><button class="secondary" id="logoutBtn">تسجيل الخروج</button></div>
+      </header>
+      <div class="card">
+        <h2 class="section-title">محتوى الموقع</h2>
+        <p class="sub">اختر القسم، عدّل بياناته بصيغة JSON، ثم اضغط حفظ. لا تحذف الأقواس أو علامات الاقتباس.</p>
+        <div class="hint">تنبيه: هذه النسخة تحفظ البيانات بأمان في Supabase. ربط الصفحة الرئيسية بهذه البيانات خطوة منفصلة سننفذها بعد اختبار لوحة التحكم.</div>
+        <nav class="tabs" id="tabs">
+          <button class="active" data-section="profile">الملف الشخصي</button>
+          <button data-section="services">الخدمات</button>
+          <button data-section="projects">المشروعات</button>
+          <button data-section="experience">الخبرات</button>
+          <button data-section="settings">الإعدادات</button>
+        </nav>
+        <label class="field"><span id="editorLabel">بيانات الملف الشخصي — JSON</span><textarea id="editor" spellcheck="false"></textarea></label>
+        <div class="top-actions"><button id="saveBtn">حفظ التعديلات</button><button class="secondary" id="formatBtn">تنسيق JSON</button></div>
+        <div id="saveStatus" class="status" role="status"></div>
+      </div>
+      <div class="card">
+        <h2 class="section-title">حالة الاتصال</h2>
+        <p class="sub" id="connectionText">جارٍ التحقق من الاتصال...</p>
+      </div>
+    </section>
+    <div class="footer">MOHAMED RABIE · ADMIN DASHBOARD</div>
+  </main>
+<script>
+(() => {
+  const SUPABASE_URL = 'https://xappcojglblwtrbyesvc.supabase.co';
+  // Publishable key is intended for browser use. Database access is restricted by RLS policies.
+  const SUPABASE_KEY = 'sb_publishable_UxYJHHppb7OqAoX6dIKV5g_t5CT092J';
+  const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const $ = id => document.getElementById(id);
+  const labels = {profile:'الملف الشخصي',services:'الخدمات',projects:'المشروعات',experience:'الخبرات',settings:'الإعدادات'};
+  let currentSection = 'profile';
+  let records = {};
+
+  function status(id, message, type='') {
+    const el=$(id); el.textContent=message; el.className='status '+type;
+  }
+  function showDashboard(user) {
+    $('loginPanel').classList.add('hidden');
+    $('dashboard').classList.remove('hidden');
+    $('connectionText').textContent='تم تسجيل الدخول: '+user.email;
+    loadContent();
+  }
+  async function loadContent() {
+    status('saveStatus','جارٍ تحميل البيانات...');
+    const {data,error}=await client.from('site_content').select('section,content,updated_at').order('section');
+    if(error){status('saveStatus','تعذر تحميل البيانات: '+error.message,'err');return;}
+    records={}; (data||[]).forEach(row=>records[row.section]=row);
+    selectSection(currentSection);
+    status('saveStatus','تم تحميل بيانات الموقع.','ok');
+  }
+  function selectSection(section) {
+    currentSection=section;
+    document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active',b.dataset.section===section));
+    $('editorLabel').textContent='بيانات '+labels[section]+' — JSON';
+    const row=records[section];
+    $('editor').value=JSON.stringify(row ? row.content : {},null,2);
+  }
+  async function login() {
+    const email=$('email').value.trim(), password=$('password').value;
+    if(!email||!password){status('loginStatus','اكتب البريد الإلكتروني وكلمة المرور.','err');return;}
+    $('loginBtn').disabled=true; status('loginStatus','جارٍ تسجيل الدخول...');
+    const {data,error}=await client.auth.signInWithPassword({email,password});
+    $('loginBtn').disabled=false;
+    if(error){status('loginStatus','فشل تسجيل الدخول: '+error.message,'err');return;}
+    status('loginStatus','تم تسجيل الدخول.','ok'); showDashboard(data.user);
+  }
+  async function save() {
+    let content;
+    try { content=JSON.parse($('editor').value); }
+    catch(e){status('saveStatus','صيغة JSON غير صحيحة. راجع علامات الاقتباس والأقواس.','err');return;}
+    $('saveBtn').disabled=true; status('saveStatus','جارٍ حفظ التعديلات...');
+    const {error}=await client.from('site_content').upsert(
+      {section:currentSection,content,updated_at:new Date().toISOString()},
+      {onConflict:'section'}
+    );
+    $('saveBtn').disabled=false;
+    if(error){status('saveStatus','لم يتم الحفظ: '+error.message,'err');return;}
+    records[currentSection]={section:currentSection,content};
+    status('saveStatus','تم حفظ قسم '+labels[currentSection]+' بنجاح.','ok');
+  }
+  $('loginBtn').addEventListener('click',login);
+  $('password').addEventListener('keydown',e=>{if(e.key==='Enter')login();});
+  $('email').addEventListener('keydown',e=>{if(e.key==='Enter')login();});
+  $('saveBtn').addEventListener('click',save);
+  $('reloadBtn').addEventListener('click',loadContent);
+  $('formatBtn').addEventListener('click',()=>{try{$('editor').value=JSON.stringify(JSON.parse($('editor').value),null,2);status('saveStatus','تم تنسيق JSON.');}catch(e){status('saveStatus','لا يمكن التنسيق: JSON غير صحيح.','err');}});
+  $('tabs').addEventListener('click',e=>{const btn=e.target.closest('button[data-section]');if(btn)selectSection(btn.dataset.section);});
+  $('logoutBtn').addEventListener('click',async()=>{await client.auth.signOut();$('dashboard').classList.add('hidden');$('loginPanel').classList.remove('hidden');$('password').value='';status('loginStatus','تم تسجيل الخروج.');});
+  client.auth.getSession().then(({data})=>{if(data.session)showDashboard(data.session.user);});
+})();
+</script>
+</body>
+</html>
