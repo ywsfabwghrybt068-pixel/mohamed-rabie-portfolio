@@ -1,0 +1,139 @@
+
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111311">
+<title>Media Manager | Mohamed Rabie</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#101210;--panel:#191d19;--gold:#c9a96e;--text:#f3f0e8;--muted:#aaa99f;--line:#343a32;--ok:#9bc99b;--bad:#e58d83}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 80% 0,#293026 0,transparent 34%),var(--bg);color:var(--text);font-family:Arial,Tahoma,sans-serif;min-height:100vh}
+.wrap{max-width:760px;margin:auto;padding:28px 16px 55px}
+.brand{color:var(--gold);font-size:12px;letter-spacing:2px;font-weight:bold}
+.card{background:linear-gradient(145deg,#1b201b,#151815);border:1px solid var(--line);border-radius:18px;padding:22px;margin:16px 0}
+h1{font-size:28px;margin:10px 0}
+.sub,.hint{color:var(--muted);line-height:1.8;font-size:14px}
+.field{display:block;margin:18px 0}
+.field span{display:block;color:var(--gold);font-size:13px;margin-bottom:9px}
+input{width:100%;background:#0e110e;color:var(--text);border:1px solid #41483f;border-radius:10px;padding:13px;font:inherit}
+button{border:0;border-radius:10px;padding:13px 18px;background:var(--gold);color:#17150f;font-weight:bold;font-size:14px;cursor:pointer;width:100%}
+button:disabled{opacity:.5}
+.secondary{display:inline-block;color:var(--gold);margin-top:12px}
+.status{margin-top:13px;min-height:22px;color:var(--muted);font-size:13px;line-height:1.7}
+.ok{color:var(--ok)}.err{color:var(--bad)}
+.preview{max-width:160px;max-height:160px;object-fit:cover;border-radius:14px;margin-top:12px;display:none}
+.hidden{display:none!important}
+.hint{background:#25291f;border-right:3px solid var(--gold);padding:12px;border-radius:8px}
+</style>
+</head>
+<body>
+<main class="wrap">
+<div class="brand">MOHAMED RABIE · MEDIA MANAGER</div>
+<section id="login" class="card">
+<h1>تسجيل الدخول</h1>
+<p class="sub">استخدم نفس حساب المدير الخاص بلوحة التحكم.</p>
+<label class="field"><span>البريد الإلكتروني</span><input id="email" type="email" autocomplete="username"></label>
+<label class="field"><span>كلمة المرور</span><input id="password" type="password" autocomplete="current-password"></label>
+<button id="loginBtn">تسجيل الدخول</button>
+<div id="loginStatus" class="status"></div>
+</section>
+<section id="manager" class="hidden">
+<div class="card">
+<h1>الصور والـCV</h1>
+<p class="sub">ارفع الملفات من موبايلك. سيتم حفظ الروابط في بيانات الموقع.</p>
+<div class="hint">الصورة: JPG أو PNG أو WebP. السيرة الذاتية: PDF فقط. الحد الأقصى 8 ميجابايت لكل ملف.</div>
+<label class="field"><span>صورة البروفايل</span><input id="photo" type="file" accept="image/png,image/jpeg,image/webp"><img id="photoPreview" class="preview" alt="معاينة صورة البروفايل"></label>
+<button id="photoBtn">رفع صورة البروفايل</button>
+<div id="photoStatus" class="status"></div>
+<hr style="border:0;border-top:1px solid #343a32;margin:24px 0">
+<label class="field"><span>السيرة الذاتية (PDF)</span><input id="cv" type="file" accept="application/pdf"></label>
+<button id="cvBtn">رفع ملف CV</button>
+<div id="cvStatus" class="status"></div>
+</div>
+<div class="card">
+<p class="sub">بعد الرفع، ستظهر روابط الملفات هنا:</p>
+<div id="links" class="hint">لم يتم تحميل الروابط بعد.</div>
+<button id="logoutBtn" style="margin-top:14px;background:#30372f;color:white">تسجيل الخروج</button>
+</div>
+</section>
+<a class="secondary" href="admin.html">العودة إلى لوحة التحكم الرئيسية ↗</a>
+</main>
+<script>
+(()=>{
+const URL='https://xappcojglblwtrbyesvc.supabase.co';
+const KEY='sb_publishable_UxYJHHppb7OqAoX6dIKV5g_t5CT092J';
+const db=window.supabase.createClient(URL,KEY);
+const $=id=>document.getElementById(id);
+function msg(id,text,type=''){const el=$(id);el.textContent=text;el.className='status '+type}
+function show(){
+$('login').classList.add('hidden');
+$('manager').classList.remove('hidden');
+loadProfile();
+}
+async function loadProfile(){
+const {data,error}=await db.from('site_content').select('content').eq('section','profile').maybeSingle();
+if(error){$('links').textContent='تعذر تحميل البيانات: '+error.message;return}
+const p=data?.content||{};
+$('links').innerHTML='';
+[['رابط الصورة',p.photo_url],['رابط السيرة الذاتية',p.cv_url]].forEach(([label,url])=>{
+const row=document.createElement('p');row.style.margin='8px 0';row.textContent=label+': ';
+if(url){const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';a.textContent='فتح الملف';a.style.color='#c9a96e';row.appendChild(a)}
+else row.append('لم يتم الرفع بعد');
+$('links').appendChild(row);
+});
+if(p.photo_url){$('photoPreview').src=p.photo_url;$('photoPreview').style.display='block'}
+}
+async function upload(kind){
+const isPhoto=kind==='photo',input=$(kind),file=input.files?.[0],button=$(kind+'Btn'),status=kind+'Status';
+if(!file){msg(status,'اختَر الملف الأول.','err');return}
+const allowed=isPhoto?['image/jpeg','image/png','image/webp']:['application/pdf'];
+if(!allowed.includes(file.type)){msg(status,isPhoto?'اختَر صورة JPG أو PNG أو WebP.':'اختَر ملف PDF فقط.','err');return}
+if(file.size>8*1024*1024){msg(status,'حجم الملف أكبر من 8 ميجابايت.','err');return}
+button.disabled=true;msg(status,'جارٍ رفع الملف...');
+try{
+const ext=isPhoto?(file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg'):'pdf';
+const path=(isPhoto?'profile':'cv')+'/mohamed-rabie-'+Date.now()+'.'+ext;
+const {error:upErr}=await db.storage.from('site-assets').upload(path,file,{upsert:true,contentType:file.type});
+if(upErr)throw upErr;
+const {data:pub}=db.storage.from('site-assets').getPublicUrl(path);
+const {data:old,error:readErr}=await db.from('site_content').select('content').eq('section','profile').maybeSingle();
+if(readErr)throw readErr;
+const profile=old?.content||{};
+profile[isPhoto?'photo_url':'cv_url']=pub.publicUrl;
+const {error:saveErr}=await db.from('site_content').upsert({section:'profile',content:profile,updated_at:new Date().toISOString()},{onConflict:'section'});
+if(saveErr)throw saveErr;
+msg(status,'تم رفع الملف وحفظ رابطه بنجاح.','ok');
+await loadProfile();
+}catch(e){msg(status,'تعذر الرفع: '+(e.message||'حدث خطأ غير معروف'),'err')}
+finally{button.disabled=false}
+}
+$('loginBtn').onclick=async()=>{
+const email=$('email').value.trim(),password=$('password').value;
+if(!email||!password){msg('loginStatus','اكتب البريد وكلمة المرور.','err');return}
+$('loginBtn').disabled=true;msg('loginStatus','جارٍ تسجيل الدخول...');
+const {error}=await db.auth.signInWithPassword({email,password});
+$('loginBtn').disabled=false;
+if(error){msg('loginStatus','فشل تسجيل الدخول: '+error.message,'err');return}
+show();
+};
+$('password').addEventListener('keydown',e=>{if(e.key==='Enter')$('loginBtn').click()});
+$('photoBtn').onclick=()=>upload('photo');
+$('cvBtn').onclick=()=>upload('cv');
+$('photo').onchange=()=>{
+const f=$('photo').files?.[0];
+if(f){$('photoPreview').src=URL.createObjectURL(f);$('photoPreview').style.display='block'}
+};
+$('logoutBtn').onclick=async()=>{
+await db.auth.signOut();
+$('manager').classList.add('hidden');
+$('login').classList.remove('hidden');
+};
+db.auth.getSession().then(({data})=>{if(data.session)show()});
+})();
+</script>
+</body>
+</html>
+
